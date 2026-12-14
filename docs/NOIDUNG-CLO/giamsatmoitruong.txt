@@ -1,0 +1,7 @@
+title: giám sát môi trường phòng học/phòng máy
+description: 
+- CLO1: Yêu cầu: theo dõi điều kiện phòng, cảnh báo phòng máy quá nóng. Đầu vào: nhiệt độ, độ ẩm, CO2, tiếng ồn. Đầu ra: biểu đồ theo thời gian, báo cáo giờ/ngày, cảnh báo. Ràng buộc: sai số cảm biến, nhiều phòng/thiết bị.
+- CLO2: Tổng hợp trung bình/max/min theo giờ/ngày, quy tắc cảnh báo. Chuỗi thời gian theo phòng, bảng ngưỡng. Giao diện dashboard theo phòng, báo cáo.
+- CLO3: Cài đặt toàn chuỗi thu thập, lưu trữ, hiển thị. Test: so với thiết bị tham chiếu, kiểm tra cảnh báo đúng/sai. Hoàn thiện: lưu trữ dữ liệu cũ, hướng dẫn triển khai.
+- CLO4: Khung chung; phản biện về độ chính xác cảm biến và ngưỡng cảnh báo.
+Sản phẩm nộp: dashboard chạy được, mã nguồn, báo cáo đối chiếu cảm biến, slide.
