@@ -1,0 +1,193 @@
+CREATE DATABASE GiamSatMoiTruong;
+GO
+USE GiamSatMoiTruong;
+GO
+
+CREATE TABLE TOANHA (
+    MaToa  INT IDENTITY(1,1) PRIMARY KEY,
+    TenToa NVARCHAR(100) NOT NULL,
+    Khu    NVARCHAR(100) NULL
+);
+
+CREATE TABLE LOAIPHONG (
+    MaLoai  INT IDENTITY(1,1) PRIMARY KEY,
+    MaCode  NVARCHAR(20)  NOT NULL CONSTRAINT UQ_LOAIPHONG_CODE UNIQUE,
+    TenLoai NVARCHAR(100) NOT NULL,
+    MoTa    NVARCHAR(300) NULL
+);
+
+CREATE TABLE LOAIDAILUONG (
+    MaDaiLuong NVARCHAR(10)  NOT NULL PRIMARY KEY,
+    Ten        NVARCHAR(50)  NOT NULL,
+    DonVi      NVARCHAR(20)  NOT NULL,
+    MinHopLe   DECIMAL(10,3) NOT NULL,
+    MaxHopLe   DECIMAL(10,3) NOT NULL,
+    SoLe       INT           NOT NULL,
+    CONSTRAINT CK_LOAIDAILUONG_MIEN CHECK (MinHopLe < MaxHopLe)
+);
+
+CREATE TABLE PHONG (
+    MaPhong          INT IDENTITY(1,1) PRIMARY KEY,
+    MaToa            INT            NOT NULL REFERENCES TOANHA(MaToa),
+    MaLoai           INT            NOT NULL REFERENCES LOAIPHONG(MaLoai),
+    MaPhongHienThi   NVARCHAR(20)   NOT NULL CONSTRAINT UQ_PHONG_MA UNIQUE,
+    TenPhong         NVARCHAR(120)  NOT NULL,
+    SucChua          INT            NULL,
+    SoMay            INT            NULL,
+    DienTichM2       DECIMAL(6,2)   NULL,
+    DangHoatDong     BIT            NOT NULL CONSTRAINT DF_PHONG_ON DEFAULT (1),
+    CONSTRAINT CK_PHONG_SUCCHUA CHECK (SucChua IS NULL OR SucChua >= 0),
+    CONSTRAINT CK_PHONG_SOMAY   CHECK (SoMay IS NULL OR SoMay >= 0),
+    CONSTRAINT CK_PHONG_DT      CHECK (DienTichM2 IS NULL OR DienTichM2 > 0)
+);
+
+CREATE TABLE THIETBI (
+    MaTB       INT IDENTITY(1,1) PRIMARY KEY,
+    MaCode     NVARCHAR(40)  NOT NULL CONSTRAINT UQ_THIETBI_CODE UNIQUE,
+    MaPhong    INT           NOT NULL REFERENCES PHONG(MaPhong),
+    TenTB      NVARCHAR(120) NOT NULL,
+    ViTriLap   NVARCHAR(120) NULL,
+    NgayLap    DATE          NOT NULL,
+    TrangThai  NVARCHAR(20)  NOT NULL,
+    GhiChu     NVARCHAR(300) NULL,
+    CONSTRAINT CK_THIETBI_TT CHECK (TrangThai IN (N'HOATDONG', N'BAOTRI', N'NGUNG'))
+);
+
+CREATE TABLE KENHDO (
+    MaKenh      INT IDENTITY(1,1) PRIMARY KEY,
+    MaTB        INT            NOT NULL REFERENCES THIETBI(MaTB),
+    MaDaiLuong  NVARCHAR(10)   NOT NULL REFERENCES LOAIDAILUONG(MaDaiLuong),
+    SaiSo       DECIMAL(10,3)  NOT NULL,
+    DoPhanGiai  DECIMAL(10,3)  NULL,
+    CONSTRAINT UQ_KENHDO UNIQUE (MaTB, MaDaiLuong),
+    CONSTRAINT CK_KENHDO_SAISO CHECK (SaiSo >= 0)
+);
+
+CREATE TABLE MAUDO (
+    MaMau      BIGINT IDENTITY(1,1) PRIMARY KEY,
+    MaKenh     INT            NOT NULL REFERENCES KENHDO(MaKenh),
+    ThoiDiem   DATETIME2(0)   NOT NULL,
+    GiaTri     DECIMAL(10,3)  NOT NULL,
+    ChatLuong  NVARCHAR(20)   NOT NULL,
+    Nguon      NVARCHAR(20)   NOT NULL,
+    CONSTRAINT UQ_MAUDO UNIQUE (MaKenh, ThoiDiem),
+    CONSTRAINT CK_MAUDO_CL CHECK (ChatLuong IN (N'HOPLE', N'NGOAILE', N'NGOAIMIEN', N'LOI_CAMBIEN')),
+    CONSTRAINT CK_MAUDO_NGUON CHECK (Nguon IN (N'THIETBI', N'FILE', N'GIALAP'))
+);
+
+CREATE INDEX IX_MAUDO_KENH_GIO ON MAUDO(MaKenh, ThoiDiem) INCLUDE (GiaTri, ChatLuong);
+
+CREATE TABLE NGUONG (
+    MaNguong      INT IDENTITY(1,1) PRIMARY KEY,
+    MaLoaiPhong   INT            NULL REFERENCES LOAIPHONG(MaLoai),
+    MaPhong       INT            NULL REFERENCES PHONG(MaPhong),
+    MaDaiLuong    NVARCHAR(10)   NOT NULL REFERENCES LOAIDAILUONG(MaDaiLuong),
+    Muc           NVARCHAR(20)   NOT NULL,
+    Kieu          NVARCHAR(20)   NOT NULL,
+    GiaTri        DECIMAL(10,3)  NOT NULL,
+    GiaTri2       DECIMAL(10,3)  NULL,
+    SoPhutDuyTri  INT            NOT NULL CONSTRAINT DF_NGUONG_PHUT DEFAULT (5),
+    BienDoTroLai  DECIMAL(10,3)  NOT NULL CONSTRAINT DF_NGUONG_TRE DEFAULT (0),
+    HieuLucTu     DATETIME2(0)   NOT NULL,
+    HieuLucDen    DATETIME2(0)   NULL,
+    DangDung      BIT            NOT NULL CONSTRAINT DF_NGUONG_ON DEFAULT (1),
+    CONSTRAINT CK_NGUONG_DOI_TUONG CHECK (
+        (MaLoaiPhong IS NOT NULL AND MaPhong IS NULL) OR
+        (MaLoaiPhong IS NULL AND MaPhong IS NOT NULL)
+    ),
+    CONSTRAINT CK_NGUONG_KIEU CHECK (Kieu IN (N'TREN', N'DUOI', N'NGOAI_KHOANG')),
+    CONSTRAINT CK_NGUONG_MUC CHECK (Muc IN (N'CANH_BAO', N'NGUY_HIEM')),
+    CONSTRAINT CK_NGUONG_KHOANG CHECK (
+        Kieu <> N'NGOAI_KHOANG' OR (GiaTri2 IS NOT NULL AND GiaTri2 > GiaTri)
+    ),
+    CONSTRAINT CK_NGUONG_HIEU_LUC CHECK (HieuLucDen IS NULL OR HieuLucDen > HieuLucTu),
+    CONSTRAINT CK_NGUONG_DUY_TRI CHECK (SoPhutDuyTri >= 1 AND BienDoTroLai >= 0)
+);
+
+CREATE TABLE CANHBAO (
+    MaCB             BIGINT IDENTITY(1,1) PRIMARY KEY,
+    MaPhong          INT            NOT NULL REFERENCES PHONG(MaPhong),
+    MaNguong         INT            NOT NULL REFERENCES NGUONG(MaNguong),
+    MaDaiLuong       NVARCHAR(10)   NOT NULL REFERENCES LOAIDAILUONG(MaDaiLuong),
+    Muc              NVARCHAR(20)   NOT NULL,
+    BatDau           DATETIME2(0)   NOT NULL,
+    KetThuc          DATETIME2(0)   NULL,
+    GiaTriKichHoat   DECIMAL(10,3)  NOT NULL,
+    GiaTriDinh       DECIMAL(10,3)  NOT NULL,
+    TrangThai        NVARCHAR(20)   NOT NULL,
+    MaNguoiXacNhan   NVARCHAR(128)  NULL,
+    ThoiDiemXacNhan  DATETIME2(0)   NULL,
+    GhiChu           NVARCHAR(300)  NULL,
+    CONSTRAINT CK_CANHBAO_TG CHECK (KetThuc IS NULL OR KetThuc >= BatDau),
+    CONSTRAINT CK_CANHBAO_TT CHECK (TrangThai IN (N'DANG_MO', N'DA_XAC_NHAN', N'DA_DONG'))
+);
+
+CREATE UNIQUE INDEX UX_CANHBAO_DANG_MO
+ON CANHBAO(MaPhong, MaNguong)
+WHERE TrangThai IN (N'DANG_MO', N'DA_XAC_NHAN');
+
+CREATE TABLE TONGHOPGIO (
+    MaPhong         INT            NOT NULL REFERENCES PHONG(MaPhong),
+    MaDaiLuong      NVARCHAR(10)   NOT NULL REFERENCES LOAIDAILUONG(MaDaiLuong),
+    Gio             DATETIME2(0)   NOT NULL,
+    SoMau           INT            NOT NULL,
+    SoMauHopLe      INT            NOT NULL,
+    Tong            DECIMAL(18,3)  NOT NULL,
+    TongBinhPhuong  DECIMAL(18,3)  NOT NULL,
+    TrungBinh       DECIMAL(10,3)  NULL,
+    TrungVi         DECIMAL(10,3)  NULL,
+    Min             DECIMAL(10,3)  NULL,
+    Max             DECIMAL(10,3)  NULL,
+    DoLechChuan     DECIMAL(10,3)  NULL,
+    CONSTRAINT PK_TONGHOPGIO PRIMARY KEY (MaPhong, MaDaiLuong, Gio),
+    CONSTRAINT CK_TONGHOPGIO_GIO CHECK (DATEPART(MINUTE, Gio) = 0 AND DATEPART(SECOND, Gio) = 0),
+    CONSTRAINT CK_TONGHOPGIO_N CHECK (SoMau >= SoMauHopLe AND SoMauHopLe >= 0)
+);
+
+CREATE TABLE TONGHOPNGAY (
+    MaPhong         INT            NOT NULL REFERENCES PHONG(MaPhong),
+    MaDaiLuong      NVARCHAR(10)   NOT NULL REFERENCES LOAIDAILUONG(MaDaiLuong),
+    Ngay            DATE           NOT NULL,
+    SoMau           INT            NOT NULL,
+    SoMauHopLe      INT            NOT NULL,
+    Tong            DECIMAL(18,3)  NOT NULL,
+    TongBinhPhuong  DECIMAL(18,3)  NOT NULL,
+    TrungBinh       DECIMAL(10,3)  NULL,
+    TrungVi         DECIMAL(10,3)  NULL,
+    Min             DECIMAL(10,3)  NULL,
+    Max             DECIMAL(10,3)  NULL,
+    DoLechChuan     DECIMAL(10,3)  NULL,
+    CONSTRAINT PK_TONGHOPNGAY PRIMARY KEY (MaPhong, MaDaiLuong, Ngay),
+    CONSTRAINT CK_TONGHOPNGAY_N CHECK (SoMau >= SoMauHopLe AND SoMauHopLe >= 0)
+);
+
+CREATE TABLE PHIENDOICHIEU (
+    MaPhien               INT IDENTITY(1,1) PRIMARY KEY,
+    MaPhong               INT            NOT NULL REFERENCES PHONG(MaPhong),
+    MaTB                  INT            NOT NULL REFERENCES THIETBI(MaTB),
+    TenThietBiThamChieu   NVARCHAR(120)  NOT NULL,
+    BatDau                DATETIME2(0)   NOT NULL,
+    KetThuc               DATETIME2(0)   NOT NULL,
+    NguoiThucHien         NVARCHAR(128)  NOT NULL,
+    GhiChu                NVARCHAR(400)  NULL,
+    CONSTRAINT CK_PHIEN_TG CHECK (KetThuc > BatDau)
+);
+
+CREATE TABLE MAUTHAMCHIEU (
+    MaPhien     INT            NOT NULL REFERENCES PHIENDOICHIEU(MaPhien),
+    MaDaiLuong  NVARCHAR(10)   NOT NULL REFERENCES LOAIDAILUONG(MaDaiLuong),
+    ThoiDiem    DATETIME2(0)   NOT NULL,
+    GiaTri      DECIMAL(10,3)  NOT NULL,
+    CONSTRAINT PK_MAUTHAMCHIEU PRIMARY KEY (MaPhien, MaDaiLuong, ThoiDiem)
+);
+
+CREATE TABLE NHATKYNGUONG (
+    MaNK        INT IDENTITY(1,1) PRIMARY KEY,
+    MaNguong    INT            NOT NULL REFERENCES NGUONG(MaNguong),
+    HanhDong    NVARCHAR(20)   NOT NULL,
+    NoiDungCu   NVARCHAR(500)  NULL,
+    NoiDungMoi  NVARCHAR(500)  NULL,
+    MaNguoi     NVARCHAR(128)  NOT NULL,
+    ThoiDiem    DATETIME2(0)   NOT NULL
+);
+GO
