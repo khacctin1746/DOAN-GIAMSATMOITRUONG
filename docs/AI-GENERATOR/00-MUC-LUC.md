@@ -4,6 +4,7 @@ Bộ tài liệu này biến nội dung CLO và bài giảng tám học phần t
 
 | File | Việc của file |
 | --- | --- |
+| [README.md](README.md) | Giải thích ba phần: thiết kế thuật toán, tổ chức dữ liệu và cơ sở dữ liệu, nền tảng và mô hình |
 | [01-phan-tich-clo-va-bai-giang.md](01-phan-tich-clo-va-bai-giang.md) | Đọc CLO thành yêu cầu hệ thống, ánh xạ từng học phần vào đúng lớp của dự án |
 | [02-huong-di-database.md](02-huong-di-database.md) | Mô hình thực thể–kết hợp, phụ thuộc hàm, chuẩn 3, ràng buộc toàn vẹn, script SQL Server, tổng hợp giờ/ngày |
 | [03-huong-di-backend.md](03-huong-di-backend.md) | Một project ASP.NET MVC: mô hình, DbContext, dịch vụ thu thập / chất lượng mẫu / cảnh báo / tổng hợp, phân quyền |
